@@ -1,0 +1,95 @@
+/* Responsive Design */
+
+@media (max-width: 950px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shell {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .main-content {
+    padding: 22px;
+  }
+}
+@media (max-width: 650px) {
+  .topbar {
+    padding: 0 14px;
+    height: 66px;
+  }
+  .header-tools #todayLabel {
+    display: none;
+  }
+  .shell {
+    display: block;
+  }
+  .sidebar {
+    padding: 8px 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 66px;
+    z-index: 4;
+  }
+  .nav-heading {
+    display: none;
+  }
+  #mainNav {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+  }
+  .nav-link {
+    white-space: nowrap;
+    width: auto;
+    padding: 10px;
+    font-size: 13px;
+  }
+  .main-content {
+    padding: 18px 13px;
+  }
+  .page-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .page-heading h2 {
+    font-size: 25px;
+  }
+  .form-grid,
+  .two-column {
+    grid-template-columns: 1fr;
+  }
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .stat-card {
+    padding: 13px;
+  }
+  .stat-card strong {
+    font-size: 22px;
+  }
+  .toolbar {
+    align-items: stretch;
+  }
+  .toolbar .search,
+  .toolbar select {
+    max-width: none;
+    width: 100%;
+  }
+  .toolbar h3 {
+    width: 100%;
+  }
+  .page-heading .button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .panel {
+    padding: 15px;
+  }
+  .brand h1 {
+    font-size: 18px;
+  }
+  .brand p {
+    font-size: 11px;
+  }
+}
