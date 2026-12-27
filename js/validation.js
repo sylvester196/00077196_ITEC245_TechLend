@@ -1,5 +1,4 @@
 /* Form validation helpers */
-"use strict";
 
 // Save object property patterns
 const PATTERNS = {

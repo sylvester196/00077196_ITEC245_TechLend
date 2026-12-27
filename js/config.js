@@ -1,5 +1,4 @@
 /* Note: last digit of ID is 6 */
-"use strict";
 const CONFIG = Object.freeze({
   studentMaxLoanDays: 5,       // P1
   lateFeePerDay: 20,           // P2 (TTD)

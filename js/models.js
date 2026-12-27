@@ -1,6 +1,4 @@
 /* Main classes and functions; Models */
-"use strict";
-
 // Loan Reference ID Generation
 const createLoanReference = (() => {
   let counter = null;

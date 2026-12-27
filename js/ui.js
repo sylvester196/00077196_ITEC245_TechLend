@@ -1,5 +1,4 @@
 /* DOM rendering, navigation and delegated actions */
-"use strict";
 // $ used to improve readability and shorten code; sql concept
 const $ = selector => document.querySelector(selector);
 // TTD formating (2 dp)

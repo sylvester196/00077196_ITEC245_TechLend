@@ -1,5 +1,5 @@
 /* Application startup and event wiring */
-"use strict"; // const $ = selector => document.querySelector(selector);
+// const $ = selector => document.querySelector(selector);
 // Application state
 const state = { equipment: [], borrowers: [], loans: [], equipmentSort: "assetTag", equipmentDirection: 1 };
 

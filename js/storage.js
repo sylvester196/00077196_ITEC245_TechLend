@@ -1,5 +1,4 @@
 /* Browser persistence with guarded parsing and class hydration */
-"use strict";
 const STORAGE_KEYS = { equipment: "techlend_equipment", borrowers: "techlend_borrowers", loans: "techlend_loans" };
 
 // This matrix array is converted into an array of objects with 3 properties with defaults
