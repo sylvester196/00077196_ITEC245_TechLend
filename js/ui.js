@@ -80,6 +80,23 @@ function actionButton(label, action, id, danger = false) {
   return button;
 }
 
+// Reusable dashboard list renderer. The caller supplies a callback for each item.
+function renderDashboardList(container, items, renderItem, emptyMessage) {
+  container.replaceChildren();
+  if (items.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = emptyMessage;
+    container.append(empty);
+    return;
+  }
+  items.forEach(item => renderItem(item, container));
+}
+
+const compareLoansByDueDate = function (firstLoan, secondLoan) {
+  return firstLoan.dueDate.localeCompare(secondLoan.dueDate);
+};
+
 // Rendering the equipment table
 function renderEquipment() {
   const body = $("#equipmentTable"); body.replaceChildren();
@@ -139,24 +156,11 @@ function renderBorrowers() {
 
   const search = ($("#borrowerSearch").value || "").toLowerCase();
 
-  // const list = state.borrowers.filter(borrower => {
-  //   const details = `${borrower.id} ${borrower.name} ${borrower.email}`.toLowerCase();
-  //   return details.includes(search);
-  // });
-  // Test
-  const list = state.borrowers.filter((borrower, index) => {
-    console.log("Borrower:", index, borrower);
-
-    if (borrower === undefined || borrower === null) {
-      console.error("Invalid borrower at index:", index);
-      return false;
-    }
-
+  const list = state.borrowers.filter(borrower => {
     const details = `${borrower.id} ${borrower.name} ${borrower.email}`.toLowerCase();
 
     return details.includes(search);
   });
-  console.log("Borrower data:", state.borrowers);
 
   list.forEach(borrower => {
     const row = document.createElement("tr");
@@ -231,7 +235,7 @@ function renderLoans() {
     return loan.status === filter;
   });
 
-  list.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  list.sort(compareLoansByDueDate);
 
   list.forEach(loan => {
     const borrower = state.borrowers.find(b => b.id === loan.borrowerId);
@@ -258,8 +262,7 @@ function renderLoans() {
       // F9
       actions.append(actionButton("Copy Receipt", "copy-receipt", loan.reference));
     }
-    addCell(row, money(loan.settlement));
-    actions.append(document.createTextNode(money(loan.settlement)));
+    addCell(row, loan.status === "Returned" ? money(loan.settlement) : "—");
     addCell(row, actions);
     body.append(row);
   });
@@ -278,11 +281,7 @@ function calculateDashboardTotals() {
   }, 0);
 
   const collected = state.loans.reduce((sum, loan) => {
-    if (loan.status === "Returned") {
-      return sum + Math.max(0, loan.settlement);
-    }
-
-    return sum;
+    return loan.status === "Returned" ? sum + loan.charges : sum;
   }, 0);
 
   return {
@@ -300,7 +299,7 @@ function renderDashboard() {
     return ["Active", "Overdue"].includes(loan.status);
   });
 
-  const overdue = totals.active;
+  const overdue = totals.overdue;
 
   const unpaid = totals.unpaid;
   const collected = totals.collected;
@@ -310,6 +309,7 @@ function renderDashboard() {
     ["Equipment items", state.equipment.length, "Across all categories"],
     ["Active loans", active.length, "Currently issued"],
     ["Overdue loans", overdue, "Require follow-up"],
+    ["Fees collected", money(collected), "Usage, late and damage fees"],
     ["Unpaid balances", money(unpaid), "Outstanding borrower balances"]
   ];
 
@@ -338,7 +338,69 @@ function renderDashboard() {
   }, {});
 
   const statusSummary = $("#statusSummary");
-  statusSummary.replaceChildren();
+  const statusOrder = [
+    "Available", "On Loan", "Under Maintenance", "Service Due", "Retired"
+  ];
+  const statusItems = state.equipment.length === 0
+    ? []
+    : statusOrder.map(status => ({
+      status,
+      count: counts[status] || 0
+    }));
+
+  renderDashboardList(
+    statusSummary,
+    statusItems,
+    (item, container) => {
+      const line = document.createElement("div");
+      line.className = "status-line";
+      const name = document.createElement("span");
+      const count = document.createElement("strong");
+      name.textContent = item.status;
+      count.textContent = item.count;
+      line.append(name, count);
+      container.append(line);
+    },
+    "No equipment has been registered."
+  );
+
+  const overdueLoans = state.loans
+    .filter(loan => ["Active", "Overdue"].includes(loan.status) && loan.daysOverdue() > 0)
+    .sort(compareLoansByDueDate);
+
+  $("#overdueCount").textContent =
+    `${overdueLoans.length} overdue`;
+
+  renderDashboardList(
+    $("#overduePreview"),
+    overdueLoans,
+    (loan, container) => {
+      const borrower = state.borrowers.find(item => item.id === loan.borrowerId);
+      const equipment = state.equipment.find(item => item.assetTag === loan.assetTag);
+      const days = loan.daysOverdue();
+      const lateFee = equipment
+        ? loan.calculateLateFee(equipment, new Date())
+        : 0;
+
+      const preview = document.createElement("div");
+      preview.className = "overdue-preview-item";
+      const details = document.createElement("div");
+      const title = document.createElement("strong");
+      const description = document.createElement("p");
+      const fee = document.createElement("span");
+
+      title.textContent = `${loan.reference} · ${borrower?.name || "Unknown borrower"}`;
+      description.textContent =
+        `${equipment?.assetTag || loan.assetTag} · Due ${loan.dueDate} · ${days} day(s) overdue`;
+      fee.className = "overdue-text";
+      fee.textContent = `Current late fee: ${money(lateFee)}`;
+
+      details.append(title, description);
+      preview.append(details, fee);
+      container.append(preview);
+    },
+    "No overdue loans. Everything is up to date."
+  );
 }
 
 
@@ -437,6 +499,11 @@ function previewReturn(loan) {
   const equipment = state.equipment.find(e => e.assetTag === loan.assetTag);
   const borrower = state.borrowers.find(b => b.id === loan.borrowerId);
 
+  if (!equipment || !borrower) {
+    $("#settlementPreview").textContent =
+      "Cannot preview settlement: the linked equipment or borrower record is missing.";
+    return;
+  }
   const condition = $("#returnCondition").value;
   const today = new Date();
 
