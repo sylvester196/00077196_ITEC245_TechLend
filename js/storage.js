@@ -85,24 +85,31 @@ function saveAll() {
 
 // Retrieve/load data from local storage on start
 function loadData() {
-  const equipment = safeRead(STORAGE_KEYS.equipment, SAMPLE_EQUIPMENT);
-  const borrowers = safeRead(STORAGE_KEYS.borrowers, SAMPLE_BORROWERS);
+  const equipment = safeRead(STORAGE_KEYS.equipment, []);
+  const borrowers = safeRead(STORAGE_KEYS.borrowers, []);
   const loans = safeRead(STORAGE_KEYS.loans, []); // the fall back is an empty array
 
   // Checks all sets for empty storage
-  const emptyStorage = !equipment.exists && !borrowers.exists && !loans.exists;
+  const records = [equipment, borrowers, loans];
+  const nothingStored = records.every(record => !record.exists && !record.damaged);
 
-  // emptyStorage triggers sample data to be saved
-  if (emptyStorage) {
-    localStorage.setItem(STORAGE_KEYS.equipment, JSON.stringify(SAMPLE_EQUIPMENT));
-    localStorage.setItem(STORAGE_KEYS.borrowers, JSON.stringify(SAMPLE_BORROWERS));
-    localStorage.setItem(STORAGE_KEYS.loans, JSON.stringify([]));
+  // sample records are only loaded on an empty first launch
+  if (nothingStored) {
+    state.equipment = SAMPLE_EQUIPMENT.map(hydrateEquipment);
+    state.borrowers = SAMPLE_BORROWERS.map(item => new Borrower(item));
+    state.loans = [];
+    saveAll();
+    return;
   }
 
-  // Restore data as class instances
+  // Preserve valid stored arrays; missing/damaged keys are replaced with empty arrays
   state.equipment = equipment.value.map(hydrateEquipment);
   state.borrowers = borrowers.value.map(item => new Borrower(item));
   state.loans = loans.value.map(item => new Loan(item));
+
+  if (records.some(record => !record.exists)) {
+    saveAll();
+  }
 }
 
 // Used to saved current session preferences, with error handling
