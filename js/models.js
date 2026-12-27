@@ -2,7 +2,7 @@
 // Loan Reference ID Generation
 const createLoanReference = (() => {
   let counter = null;
-  // this is private and remembered by the closure
+  // this is private and remembered by the closure **--**
 
   return () => {
     // Used to find the highest existing number
@@ -10,6 +10,7 @@ const createLoanReference = (() => {
       let highestNumber = 0;
 
       state.loans.forEach(loan => {
+        // Ensures the id matches the required structure
         const match = /^LN-(\d+)$/.exec(loan.reference);
 
         if (match) {
@@ -102,7 +103,7 @@ class Laptop extends Equipment {
   constructor(data) { super({ ...data, category: "Laptop" }); }
 
   // Both students and staff can borrow laptops, no method override needed **-BR7-** 
-  // Laptop usage is free for all; inherits canBeBorrowedBy() from Equipment
+  // Laptop usage is free for all; inherits canBeBorrowedBy( return 0) from Equipment
 }
 
 // Camera Class - Equipment
@@ -132,7 +133,10 @@ class Projector extends Equipment {
     return available && isStaff;
   }
 
-  // Usage fee for projector is $40ttd but staff pays no usage fees; no override
+  // Usage fee for projector is TT$40 but staff pays no usage fees; $40 placed as else to save to projecusage fee
+  usageFeePerDay(borrower) {
+    return borrower.type === "Staff" ? 0 : 40;
+  }
 
   // Projector deposit
   depositAmount() { return this.replacementValue * CONFIG.depositRate; }
