@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="TechLend campus equipment lending desk system"
+    />
+    <title>TechLend | Equipment Desk</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <script defer src="js/config.js"></script>
+    <script defer src="js/models.js"></script>
+    <script defer src="js/storage.js"></script>
+    <script defer src="js/validation.js"></script>
+    <script defer src="js/ui.js"></script>
+    <script defer src="js/app.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">TL</span>
+        <div>
+          <h1>TechLend</h1>
+          <p>Campus Equipment Desk</p>
+        </div>
+      </div>
+      <div class="header-tools">
+        <span id="todayLabel"></span
+        ><button id="themeButton" class="button button-quiet" type="button">
+          Toggle theme
+        </button>
+      </div>
+    </header>
+    <div class="shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <p class="nav-heading">WORKSPACE</p>
+        <nav id="mainNav">
+          <button class="nav-link active" data-section="dashboard">
+            <!-- <img src="assets/images/globe-solid.png" alt="" /> -->
+            <i class="fas fa-globe"></i>
+            <span>Dashboard</span>
+          </button>
+          <button class="nav-link" data-section="equipment">
+            <!-- <img src="assets/images/cart-flatbed-solid.png" alt="" /> -->
+            <i class="fas fa-cart-flatbed"></i>
+            <span>Equipment</span>
+          </button>
+          <button class="nav-link" data-section="borrowers">
+            <!-- <img src="assets/images/address-book-solid.png" alt="" /> -->
+            <i class="fas fa-address-book"></i>
+            <span>Borrowers</span>
+          </button>
+          <button class="nav-link" data-section="loans">
+            <!-- <img src="assets/images/hand-holding-hand-solid.png" alt="" /> -->
+            <i class="fa-solid fa-spinner"></i>
+            <span>Loans</span>
+          </button>
+          <button class="nav-link" data-section="reports">
+            <!-- <img src="assets/images/chart-column-solid.png" alt="" /> -->
+            <i class="fa-solid fa-chart-column"></i>
+            <span>Reports</span>
+          </button>
+        </nav>
+      </aside>
+      <main class="main-content">
+        <div
+          id="feedback"
+          class="feedback"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></div>
+
+        <!-- Section - Dashboard -->
+        <section id="dashboardSection" class="page-section">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">OVERVIEW</p>
+              <h2>Dashboard</h2>
+              <p class="muted">A live view of the equipment desk.</p>
+            </div>
+            <button class="button" id="goIssueButton">＋ Issue a loan</button>
+          </div>
+          <div id="dashboardStats" class="stats-grid"></div>
+          <div class="two-column">
+            <article class="panel">
+              <div class="panel-heading"><h3>Equipment by status</h3></div>
+              <div id="statusSummary"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-heading">
+                <h3>Overdue loans</h3>
+                <span class="pill pill-danger" id="overdueCount"
+                  >0 overdue</span
+                >
+              </div>
+              <div id="overduePreview"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section - Equipment -->
+        <section id="equipmentSection" class="page-section" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">INVENTORY</p>
+              <h2>Equipment</h2>
+              <p class="muted">Register, find and maintain desk equipment.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Add equipment</h3>
+            <form id="equipmentForm" novalidate class="form-grid">
+              <div class="field">
+                <label for="assetTag">Asset tag</label
+                ><input
+                  id="assetTag"
+                  name="assetTag"
+                  placeholder="LAP-0001"
+                  aria-describedby="assetTagError"
+                /><small class="field-error" id="assetTagError"></small>
+              </div>
+              <div class="field">
+                <label for="equipmentName">Name / model</label
+                ><input
+                  id="equipmentName"
+                  name="name"
+                  placeholder="Dell Latitude 5440"
+                  aria-describedby="equipmentNameError"
+                /><small class="field-error" id="equipmentNameError"></small>
+              </div>
+              <div class="field">
+                <label for="equipmentCategory">Category</label
+                ><select
+                  id="equipmentCategory"
+                  name="category"
+                  aria-describedby="equipmentCategoryError"
+                >
+                  <option value="">Choose category</option>
+                  <option>Laptop</option>
+                  <option>Camera</option>
+                  <option>Projector</option></select
+                ><small class="field-error" id="equipmentCategoryError"></small>
+              </div>
+              <div class="field">
+                <label for="replacementValue">Replacement value (TTD)</label
+                ><input
+                  id="replacementValue"
+                  name="replacementValue"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="4500"
+                /><small class="field-error" id="replacementValueError"></small>
+              </div>
+              <div class="field">
+                <label for="equipmentCondition">Condition</label
+                ><select id="equipmentCondition" name="condition">
+                  <option>Good</option>
+                  <option>Fair</option>
+                  <option>Damaged</option>
+                </select>
+              </div>
+              <div class="form-actions">
+                <button class="button" type="submit">Add equipment</button>
+              </div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="toolbar">
+              <h3>Equipment register</h3>
+              <input
+                id="equipmentSearch"
+                class="search"
+                placeholder="Search equipment..."
+                aria-label="Search equipment"
+              /><select
+                id="equipmentCategoryFilter"
+                aria-label="Filter by category"
+              >
+                <option value="">All categories</option>
+                <option>Laptop</option>
+                <option>Camera</option>
+                <option>Projector</option></select
+              ><select id="equipmentStatusFilter" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option>Available</option>
+                <option>On Loan</option>
+                <option>Under Maintenance</option>
+                <option>Service Due</option>
+                <option>Retired</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>
+                      <button class="sort-button" data-sort="assetTag">
+                        Asset tag ↕
+                      </button>
+                    </th>
+                    <th>
+                      <button class="sort-button" data-sort="name">
+                        Equipment ↕
+                      </button>
+                    </th>
+                    <th>Category</th>
+                    <th>Value (TTD)</th>
+                    <th>Status</th>
+                    <th>Loans</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="equipmentTable"></tbody>
+              </table>
+            </div>
+            <p id="equipmentEmpty" class="empty-state" hidden>
+              No equipment matches your search.
+            </p>
+          </div>
+        </section>
+
+        <!-- Secition - Borrowers -->
+        <section id="borrowersSection" class="page-section" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">USERS</p>
+              <h2>Borrowers</h2>
+              <p class="muted">Register and manage students and staff.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Register borrower</h3>
+            <form id="borrowerForm" novalidate class="form-grid">
+              <div class="field">
+                <label for="borrowerType">Borrower type</label
+                ><select id="borrowerType" name="type">
+                  <option value="Student">Student</option>
+                  <option value="Staff">Staff</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="borrowerId">Borrower ID</label
+                ><input
+                  id="borrowerId"
+                  name="id"
+                  placeholder="00088888"
+                  aria-describedby="borrowerIdError"
+                /><small class="field-error" id="borrowerIdError"></small>
+              </div>
+              <div class="field">
+                <label for="borrowerName">Full name</label
+                ><input
+                  id="borrowerName"
+                  name="name"
+                  aria-describedby="borrowerNameError"
+                /><small class="field-error" id="borrowerNameError"></small>
+              </div>
+              <div class="field">
+                <label for="borrowerEmail">Email</label
+                ><input
+                  id="borrowerEmail"
+                  name="email"
+                  type="email"
+                  aria-describedby="borrowerEmailError"
+                /><small class="field-error" id="borrowerEmailError"></small>
+              </div>
+              <div class="field">
+                <label for="borrowerMobile">Mobile number</label
+                ><input
+                  id="borrowerMobile"
+                  name="mobile"
+                  placeholder="868-123-4567"
+                  aria-describedby="borrowerMobileError"
+                /><small class="field-error" id="borrowerMobileError"></small>
+              </div>
+              <div class="form-actions">
+                <button class="button" type="submit">Register borrower</button>
+              </div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="toolbar">
+              <h3>Borrower register</h3>
+              <input
+                id="borrowerSearch"
+                class="search"
+                placeholder="Search borrowers..."
+                aria-label="Search borrowers"
+              />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Borrower ID</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Email</th>
+                    <th>Mobile</th>
+                    <th>Unpaid (TTD)</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="borrowerTable"></tbody>
+              </table>
+            </div>
+            <p id="borrowerEmpty" class="empty-state" hidden>
+              No borrowers match your search.
+            </p>
+          </div>
+        </section>
+
+        <!-- Section - Loans -->
+        <section id="loansSection" class="page-section" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">TRANSACTIONS</p>
+              <h2>Loans</h2>
+              <p class="muted">
+                Issue equipment, monitor due dates and process returns.
+              </p>
+            </div>
+          </div>
+          <div class="panel" id="issuePanel">
+            <h3>Issue a loan</h3>
+            <form id="loanForm" novalidate class="form-grid">
+              <div class="field">
+                <label for="loanBorrower">Borrower</label
+                ><select id="loanBorrower" name="borrowerId">
+                  <option value="">Choose borrower</option></select
+                ><small class="field-error" id="loanBorrowerError"></small>
+              </div>
+              <div class="field">
+                <label for="loanAsset">Available equipment</label
+                ><select id="loanAsset" name="assetTag">
+                  <option value="">Choose equipment</option></select
+                ><small class="field-error" id="loanAssetError"></small>
+              </div>
+              <div class="field">
+                <label for="loanDate">Loan date</label
+                ><input id="loanDate" name="loanDate" type="date" /><small
+                  class="field-error"
+                  id="loanDateError"
+                ></small>
+              </div>
+              <div class="field">
+                <label for="dueDate">Due date</label
+                ><input id="dueDate" name="dueDate" type="date" /><small
+                  class="field-error"
+                  id="dueDateError"
+                ></small>
+              </div>
+              <div class="form-actions">
+                <button class="button" type="submit">Issue loan</button>
+              </div>
+            </form>
+            <p class="hint">
+              Students may borrow for up to 5 days; staff may borrow for up to
+              14 days. Deposits are recorded automatically.
+            </p>
+          </div>
+          <div class="panel">
+            <div class="toolbar">
+              <h3>Monitor and Process Returns</h3>
+              <select id="loanStatusFilter" aria-label="Filter loans">
+                <option value="">All loans</option>
+                <option>Active</option>
+                <option>Overdue</option>
+                <option>Returned</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Reference</th>
+                    <th>Borrower</th>
+                    <th>Equipment</th>
+                    <th>Loan date</th>
+                    <th>Due date</th>
+                    <th>Status</th>
+                    <th>Settlement (TTD)</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="loanTable"></tbody>
+              </table>
+            </div>
+            <p id="loanEmpty" class="empty-state" hidden>
+              No loans to display.
+            </p>
+          </div>
+        </section>
+
+        <!-- Seciton - Reports -->
+        <section id="reportsSection" class="page-section" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">ANALYTICS</p>
+              <h2>Reports</h2>
+              <p class="muted">Desk activity and financial summary.</p>
+            </div>
+            <button id="copyReportButton" class="button button-secondary">
+              Copy report summary
+            </button>
+          </div>
+          <div id="reportCards" class="stats-grid"></div>
+          <div class="panel">
+            <h3>Equipment utilisation</h3>
+            <div id="utilisationReport"></div>
+          </div>
+          <div class="panel">
+            <h3>Borrower balances</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Borrower</th>
+                    <th>Type</th>
+                    <th>Unpaid balance (TTD)</th>
+                  </tr>
+                </thead>
+                <tbody id="balanceTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+          TechLend · Desk Officer · All amounts in Trinidad and Tobago dollars
+          (TTD)
+        </footer>
+      </main>
+    </div>
+
+    <!-- Return Dialog -->
+    <dialog id="returnDialog">
+      <form id="returnForm" method="dialog" novalidate>
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">LOAN RETURN</p>
+            <h2>Complete return</h2>
+          </div>
+          <button
+            type="button"
+            id="closeReturnDialog"
+            class="icon-button"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <p id="returnLoanInfo" class="muted"></p>
+        <input type="hidden" id="returnLoanRef" />
+        <div class="field">
+          <label for="returnCondition">Condition on return</label
+          ><select id="returnCondition">
+            <option>Good</option>
+            <option>Fair</option>
+            <option>Damaged</option>
+          </select>
+        </div>
+        <div id="settlementPreview" class="settlement-preview"></div>
+        <button class="button" id="confirmReturnButton" type="submit">
+          Confirm return and settlement
+        </button>
+      </form>
+    </dialog>
+  </body>
+</html>
