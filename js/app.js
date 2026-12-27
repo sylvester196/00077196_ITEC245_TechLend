@@ -6,6 +6,25 @@ const state = { equipment: [], borrowers: [], loans: [], equipmentSort: "assetTa
 // Produce today's date
 const today = () => toISODate(new Date());
 
+// The theme controller uses this when its method is registered as an event callback.
+class ThemeController {
+  constructor(button) {
+    this.button = button;
+  }
+  apply(theme) {
+    const isDark = theme === "dark";
+    document.body.classList.toggle("theme-dark", isDark);
+    this.button.setAttribute("aria-pressed", String(isDark));
+  }
+  toggle() {
+    const nextTheme = document.body.classList.contains("theme-dark")
+      ? "light"
+      : "dark";
+    this.apply(nextTheme);
+    setDisplayCookie(nextTheme);
+  }
+}
+
 // Save and refresh interface
 function refresh() {
   const saved = saveAll(); renderAll();
@@ -123,6 +142,11 @@ function issueLoan(event) {
 }
 
 function returnLoan(reference, condition) {
+  // Forces a return condition with an error message
+  if (!["Good", "Fair", "Damaged"].includes(condition)) {
+    throw new Error("Choose Good, Fair or Damaged as the return condition.");
+  }
+
   const loan = state.loans.find(l => l.reference === reference);
 
   const validLoan = loan && ["Active", "Overdue"].includes(loan.status);
@@ -287,108 +311,11 @@ function delegatedBorrowerAction(event) {
   }
 }
 
-// F9
-async function copyLoanReceipt(reference) {
-
-  // Find the completed loan
-  const loan = state.loans.find(
-    item => item.reference === reference
-  );
-
-  if (!loan || loan.status !== "Returned") {
-    showFeedback(
-      "Completed loan receipt could not be found.",
-      "error"
-    );
-    return;
-  }
-
-  // Retrieve the borrower and equipment
-  const borrower = state.borrowers.find(
-    item => item.id === loan.borrowerId
-  );
-
-  const equipment = state.equipment.find(
-    item => item.assetTag === loan.assetTag
-  );
-
-  if (!borrower || !equipment) {
-    showFeedback(
-      "Receipt information is incomplete.",
-      "error"
-    );
-    return;
-  }
-
-  // Determine whether the borrower owes money or receives a refund
-  const settlementText = loan.settlement < 0
-    ? `Refund: ${money(Math.abs(loan.settlement))}`
-    : `Amount Due: ${money(loan.settlement)}`;
-
-  // Format the receipt
-  const receipt = `
-========== TECHLEND ==========
-       EQUIPMENT LOAN RECEIPT
-
-Loan Reference: ${loan.reference}
-
-BORROWER
-Name: ${borrower.name}
-ID: ${borrower.id}
-Type: ${borrower.type}
-
-EQUIPMENT
-Asset Tag: ${equipment.assetTag}
-Name: ${equipment.name}
-Category: ${equipment.category}
-
-LOAN DETAILS
-Loan Date: ${loan.loanDate}
-Due Date: ${loan.dueDate}
-Return Date: ${loan.returnDate}
-Return Condition: ${loan.returnCondition}
-
-CHARGES
-Usage Fee: ${money(loan.usageFee)}
-Late Fee: ${money(loan.lateFee)}
-Damage Charge: ${money(loan.damageCharge)}
-Deposit Held: ${money(loan.depositHeld)}
-
-SETTLEMENT
-${settlementText}
-
-==============================
-IT SERVICES - EQUIPMENT DESK
-       Thank you.
-==============================
-`;
-
-  // Copy receipt using the Clipboard API
-  try {
-
-    await navigator.clipboard.writeText(receipt);
-
-    showFeedback(
-      `Receipt for ${loan.reference} copied successfully.`
-    );
-
-  } catch (error) {
-
-    showFeedback(
-      "Unable to copy receipt. Check clipboard permissions.",
-      "error"
-    );
-
-    console.error("Receipt copying failed:", error);
-  }
-}
-
 function delegatedLoanAction(event) {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
 
   // Receipt copying F9
-  // TT$20.00Copy Receiptcopy-receiptLN-0001   ??????ERROR
   if (button.dataset.action === "copy-receipt") {
     copyLoanReceipt(button.dataset.id);
     return;
@@ -407,12 +334,30 @@ function delegatedLoanAction(event) {
   $("#returnDialog").showModal();
 }
 
+// Restore the original sample records after the officer confirms the reset.
+function resetSampleData() {
+  const confirmed = confirm(
+    "Replace all equipment, borrower and loan records with the original sample data?"
+  );
+  if (!confirmed) return;
+  state.equipment = SAMPLE_EQUIPMENT.map(hydrateEquipment);
+  state.borrowers = SAMPLE_BORROWERS.map(item => new Borrower(item));
+  state.loans = [];
+  ["equipmentSearch", "equipmentCategoryFilter", "equipmentStatusFilter",
+    "borrowerSearch", "loanStatusFilter"].forEach(id => {
+      document.getElementById(id).value = "";
+      setSessionPreference(id, "");
+    });
+  const saved = refresh();
+  if (saved) {
+    showFeedback("Sample data restored. All previous records were replaced.");
+  }
+}
+
 // Initialise the application
 function initialise() {
   try {
     loadData();
-    // Load stored data
-    // loadData();
     // Verify restored equipment objects
     for (let index = 0; index < state.equipment.length; index += 1) {
       const item = state.equipment[index];
@@ -432,12 +377,23 @@ function initialise() {
 
     // Restore display preferences
     const theme = getDisplayCookie();
-
-    if (theme === "dark") {
-      document.body.classList.add("theme-dark");
-    }
+    const themeController = new ThemeController($("#themeButton"));
+    themeController.apply(theme);
 
     const lastSection = getSessionPreference("techlendSection", "dashboard");
+
+    // Restore searches and filters for this tab session.
+    const sessionFields = [
+      ["equipmentSearch", "equipmentSearch"],
+      ["equipmentCategoryFilter", "equipmentCategoryFilter"],
+      ["equipmentStatusFilter", "equipmentStatusFilter"],
+      ["borrowerSearch", "borrowerSearch"],
+      ["loanStatusFilter", "loanStatusFilter"]
+    ];
+    sessionFields.forEach(([elementId, storageKey]) => {
+      document.getElementById(elementId).value =
+        getSessionPreference(storageKey, "");
+    });
 
     // Navigation
     $("#mainNav").addEventListener("click", event => {
@@ -447,6 +403,9 @@ function initialise() {
         showSection(button.dataset.section);
       }
     });
+
+    // Reset sample data
+    $("#resetDataButton").addEventListener("click", resetSampleData);
 
     // Form submissions
     $("#equipmentForm").addEventListener("submit", onEquipmentSubmit);
@@ -458,20 +417,21 @@ function initialise() {
     $("#borrowerTable").addEventListener("click", delegatedBorrowerAction);
     $("#loanTable").addEventListener("click", delegatedLoanAction);
 
-    // Equipment filters
-    const equipmentFilters = [
-      "equipmentSearch",
-      "equipmentCategoryFilter",
-      "equipmentStatusFilter"
+    // Equipment, borrower and loan filters are remembered for this tab session.
+    const filterSettings = [
+      ["equipmentSearch", "input", renderEquipment],
+      ["equipmentCategoryFilter", "change", renderEquipment],
+      ["equipmentStatusFilter", "change", renderEquipment],
+      ["borrowerSearch", "input", renderBorrowers],
+      ["loanStatusFilter", "change", renderLoans]
     ];
 
-    equipmentFilters.forEach(id => {
-      document.getElementById(id).addEventListener("input", renderEquipment);
+    filterSettings.forEach(([id, eventName, renderFunction]) => {
+      document.getElementById(id).addEventListener(eventName, event => {
+        setSessionPreference(id, event.target.value);
+        renderFunction();
+      });
     });
-
-    // Borrower and loan filters
-    $("#borrowerSearch").addEventListener("input", renderBorrowers);
-    $("#loanStatusFilter").addEventListener("change", renderLoans);
 
     // Validate when category changes
     $("#equipmentCategory").addEventListener("change", () => {
@@ -510,15 +470,11 @@ function initialise() {
     });
 
     // Theme toggle
-    $("#themeButton").addEventListener("click", () => {
-      document.body.classList.toggle("theme-dark");
-
-      const theme = document.body.classList.contains("theme-dark")
-        ? "dark"
-        : "light";
-
-      setDisplayCookie(theme);
-    });
+    // bind() preserves the ThemeController instance as the method's this value.
+    $("#themeButton").addEventListener(
+      "click",
+      themeController.toggle.bind(themeController)
+    );
 
     // Update return preview
     $("#returnCondition").addEventListener("change", () => {
