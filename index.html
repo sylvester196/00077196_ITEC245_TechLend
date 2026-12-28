@@ -17,10 +17,6 @@
     <script defer src="js/ui.js"></script>
     <script defer src="js/receipts.js"></script>
     <script defer src="js/app.js"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
-    />
   </head>
   <body>
     <header class="topbar">
@@ -31,6 +27,14 @@
           <p>Campus Equipment Desk</p>
         </div>
       </div>
+      <div
+        id="feedback"
+        class="feedback feedback-banner"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        hidden
+      ></div>
       <div class="header-tools">
         <span id="todayLabel"></span
         ><button id="themeButton" class="button button-quiet" type="button">
@@ -43,41 +47,48 @@
         <p class="nav-heading">WORKSPACE</p>
         <nav id="mainNav">
           <button class="nav-link active" data-section="dashboard">
-            <!-- <img src="assets/images/globe-solid.png" alt="" /> -->
-            <i class="fas fa-globe"></i>
+            <img
+              src="assets/images/globe-solid.png"
+              alt=""
+              aria-hidden="true"
+            />
             <span>Dashboard</span>
           </button>
           <button class="nav-link" data-section="equipment">
-            <!-- <img src="assets/images/cart-flatbed-solid.png" alt="" /> -->
-            <i class="fas fa-cart-flatbed"></i>
+            <img
+              src="assets/images/cart-flatbed-solid.png"
+              alt=""
+              aria-hidden="true"
+            />
             <span>Equipment</span>
           </button>
           <button class="nav-link" data-section="borrowers">
-            <!-- <img src="assets/images/address-book-solid.png" alt="" /> -->
-            <i class="fas fa-address-book"></i>
+            <img
+              src="assets/images/address-book-solid.png"
+              alt=""
+              aria-hidden="true"
+            />
             <span>Borrowers</span>
           </button>
           <button class="nav-link" data-section="loans">
-            <!-- <img src="assets/images/hand-holding-hand-solid.png" alt="" /> -->
-            <i class="fa-solid fa-spinner"></i>
+            <img
+              src="assets/images/hand-holding-hand-solid.png"
+              alt=""
+              aria-hidden="true"
+            />
             <span>Loans</span>
           </button>
           <button class="nav-link" data-section="reports">
-            <!-- <img src="assets/images/chart-column-solid.png" alt="" /> -->
-            <i class="fa-solid fa-chart-column"></i>
+            <img
+              src="assets/images/chart-column-solid.png"
+              alt=""
+              aria-hidden="true"
+            />
             <span>Reports</span>
           </button>
         </nav>
       </aside>
       <main class="main-content">
-        <div
-          id="feedback"
-          class="feedback"
-          role="status"
-          aria-live="polite"
-          hidden
-        ></div>
-
         <!-- Section - Dashboard -->
         <section id="dashboardSection" class="page-section">
           <div class="page-heading">
@@ -400,6 +411,17 @@
                   <option>Returned</option>
                 </select>
               </label>
+              <label class="toolbar-field" for="loanBalanceSort">
+                Sort by Balance
+                <select
+                  id="loanBalanceSort"
+                  aria-label="Sort loans by outstanding balance"
+                >
+                  <option value="date">Default (Due Date)</option>
+                  <option value="highest">Highest to Lowest</option>
+                  <option value="lowest">Lowest to Highest</option>
+                </select>
+              </label>
             </div>
             <div class="table-wrap">
               <table>
@@ -413,6 +435,7 @@
                     <th>Status</th>
                     <th>Settlement (TTD)</th>
                     <th>Actions</th>
+                    <th>Payment (TTD)</th>
                   </tr>
                 </thead>
                 <tbody id="loanTable"></tbody>
@@ -493,7 +516,27 @@
             <option>Damaged</option>
           </select>
         </div>
-        <div id="settlementPreview" class="settlement-preview"></div>
+        <div
+          id="settlementPreview"
+          class="settlement-preview"
+          aria-live="polite"
+        ></div>
+        <div id="returnPaymentField" class="field payment-entry" hidden>
+          <label for="returnPayment">Payment received now (TT$)</label>
+          <input
+            type="number"
+            id="returnPayment"
+            min="0"
+            step="0.01"
+            inputmode="decimal"
+            placeholder="Enter amount paid, or leave blank"
+            aria-describedby="returnPaymentHint"
+          />
+          <small id="returnPaymentHint" class="muted"
+            >Payment cannot exceed the amount due. Leave blank if no payment is
+            received now.</small
+          >
+        </div>
         <button class="button" id="confirmReturnButton" type="submit">
           Confirm return and settlement
         </button>

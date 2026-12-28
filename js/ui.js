@@ -5,10 +5,17 @@ const safeText = value => String(value ?? ""); // Initial validation for values 
 
 // Displays feedback message to officer
 function showFeedback(message, type = "success") {
-  const box = $("#feedback");
-  box.textContent = message;
-  box.className = `feedback ${type}`;
+  const box = document.getElementById("feedback");
+  if (!box) {
+    // Keep an unexpected markup problem visible during development.
+    console.error("TechLend feedback region is missing:", message);
+    return;
+  }
+
+  box.textContent = String(message);
+  box.className = `feedback feedback-banner ${type}`;
   box.hidden = false;
+  box.setAttribute("role", type === "error" ? "alert" : "status");
 }
 
 // Displays the selected page section
@@ -223,7 +230,30 @@ function renderLoans() {
     return loan.status === filter;
   });
 
-  list.sort(compareLoansByDueDate);
+  // Sort loans by outstanding settlement balance or due date.
+  const balanceSort = $("#loanBalanceSort").value;
+
+  if (balanceSort === "highest") {
+    // Highest outstanding balance appears first.
+    list.sort((a, b) => {
+      const balanceA = Number(a.settlement) || 0;
+      const balanceB = Number(b.settlement) || 0;
+
+      return balanceB - balanceA;
+    });
+
+  } else if (balanceSort === "lowest") {
+    // Lowest outstanding balance appears first.
+    list.sort((a, b) => {
+      const balanceA = Number(a.settlement) || 0;
+      const balanceB = Number(b.settlement) || 0;
+
+      return balanceA - balanceB;
+    });
+
+  } else {
+    list.sort(compareLoansByDueDate); // Default sorting: earliest due date first.
+  }
 
   list.forEach(loan => {
     const borrower = state.borrowers.find(b => b.id === loan.borrowerId);
@@ -353,8 +383,7 @@ function renderDashboard() {
     }));
 
   renderDashboardList(
-    statusSummary,
-    statusItems,
+    statusSummary, statusItems,
     (item, container) => {
       const line = document.createElement("div");
       line.className = "status-line";
@@ -417,13 +446,11 @@ function renderReports() {
   const feesCollected = returned.reduce((sum, loan) => {
     return sum + loan.amountPaid;
   }, 0);
-
   const completedLoans = state.equipment.reduce((sum, item) => {
     return sum + item.completedLoans;
   }, 0);
 
-  // Report cards
-  const cards = [
+  const cards = [ // Report cards
     ["Total loans", state.loans.length],
     ["Fees collected", money(feesCollected)],
     ["Unpaid balances", money(totals.unpaid)],
@@ -432,7 +459,6 @@ function renderReports() {
 
   const reportCards = $("#reportCards");
   reportCards.replaceChildren();
-
   cards.forEach(([label, value]) => {
     const card = document.createElement("div");
     const title = document.createElement("span");
@@ -537,13 +563,6 @@ function previewReturn(loan) {
 
   const resultType = settlement < 0 ? "Refund" : "Amount due";
   const amount = money(Math.abs(settlement));
-
-  // $("#settlementPreview").textContent =
-  //   `Usage fee: ${money(usage)} · ` +
-  //   `Late fee: ${money(late)} · ` +
-  //   `Damage: ${money(damage)} · ` +
-  //   `Deposit held: ${money(loan.depositHeld)} · ` +
-  //   `${resultType}: ${amount}`;
   const preview = $("#settlementPreview");
   preview.textContent = ""; // clear previous preview
 
@@ -564,9 +583,7 @@ function previewReturn(loan) {
 
   rows.forEach(([label, value], index) => {
     const row = document.createElement("tr");
-
-    // Make the final result row stand out
-    if (index === rows.length - 1) {
+    if (index === rows.length - 1) { // Make the final result row stand out
       row.classList.add("settlement-result");
     }
 
@@ -574,7 +591,6 @@ function previewReturn(loan) {
     labelCell.scope = "row"; labelCell.textContent = label;
 
     const valueCell = document.createElement("td"); valueCell.textContent = value;
-
     row.append(labelCell, valueCell); tbody.appendChild(row);
   });
 

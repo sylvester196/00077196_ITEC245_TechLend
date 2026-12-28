@@ -106,7 +106,10 @@ function loadData() {
   // Preserve valid stored arrays; missing/damaged keys are replaced with empty arrays
   state.equipment = equipment.value.map(hydrateEquipment); //restores correct class after load
   state.borrowers = borrowers.value.map(item => new Borrower(item));
-  state.loans = loans.value.map(item => new Loan(item));
+  state.loans = loans.value.map(item => {
+    // Explicitly return each restored Loan instance to the new array.
+    return new Loan(item);
+  });
 
   if (records.some(record => !record.exists)) {
     saveAll();

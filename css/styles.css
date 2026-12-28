@@ -36,6 +36,14 @@ select {
 button {
   cursor: pointer;
 }
+#dashboardSection small {
+  background: none;
+}
+small {
+  font-weight: bold;
+  font-size: 14px;
+  background-color: #fff;
+}
 .topbar {
   height: 76px;
   background: #fff;
@@ -69,16 +77,12 @@ button {
   color: var(--navy);
 }
 .brand p {
-  font-size: 12px;
-  color: var(--muted);
   margin: 2px 0;
 }
 .header-tools {
   display: flex;
   align-items: center;
   gap: 16px;
-  color: var(--muted);
-  font-size: 13px;
 }
 .shell {
   display: grid;
@@ -94,7 +98,7 @@ button {
 }
 .nav-heading,
 .eyebrow {
-  font-size: 11px;
+  font-size: 14px;
   letter-spacing: 0.12em;
   font-weight: 800;
   color: #8290a5;
@@ -119,8 +123,8 @@ button {
   background: var(--blue2);
   color: var(--blue);
 }
-.nav-link i {
-  font-size: 1.3rem;
+.nav-link img {
+  width: 2rem;
 }
 
 .main-content {
@@ -151,7 +155,6 @@ button {
 .muted {
   color: var(--muted);
   margin: 0;
-  font-size: 14px;
 }
 .button {
   border: 1px solid var(--blue);
@@ -160,7 +163,6 @@ button {
   padding: 10px 15px;
   border-radius: 8px;
   font-weight: 700;
-  font-size: 14px;
 }
 .button:hover {
   filter: brightness(0.94);
@@ -184,7 +186,7 @@ button {
   min-width: 0;
 }
 .panel h3 {
-  font-size: 16px;
+  font-size: 19px;
   color: var(--navy);
   margin: 0 0 16px;
 }
@@ -213,18 +215,11 @@ button {
   padding: 18px;
   box-shadow: var(--shadow);
 }
-.stat-card span {
-  font-size: 13px;
-  color: var(--muted);
-}
 .stat-card strong {
   display: block;
   font-size: 27px;
   color: var(--navy);
   margin-top: 8px;
-}
-.stat-card small {
-  color: var(--muted);
 }
 .two-column {
   display: grid;
@@ -236,7 +231,6 @@ button {
   justify-content: space-between;
   padding: 10px 0;
   border-bottom: 1px solid #edf0f5;
-  font-size: 14px;
 }
 .status-line:last-child {
   border: 0;
@@ -245,7 +239,6 @@ button {
   display: inline-flex;
   padding: 4px 8px;
   border-radius: 20px;
-  font-size: 12px;
   font-weight: 700;
   background: #edf2f7;
   color: #46566b;
@@ -273,8 +266,10 @@ button {
   gap: 6px;
   min-width: 0;
 }
+.field[hidden] {
+  display: none;
+}
 .field label {
-  font-size: 13px;
   font-weight: 700;
   color: #344054;
 }
@@ -301,12 +296,10 @@ button:focus-visible {
 .field input[aria-invalid="true"],
 .field select[aria-invalid="true"] {
   border-color: var(--red);
-  background: #fffafa;
 }
 .field-error {
   min-height: 16px;
   color: var(--red);
-  font-size: 12px;
 }
 .form-actions {
   display: flex;
@@ -316,9 +309,8 @@ button:focus-visible {
   grid-area: 4/1;
 }
 .hint {
-  font-size: 13px;
-  color: var(--muted);
   margin: 12px 0 0;
+  font-size: 14px;
 }
 .toolbar {
   margin-bottom: 15px;
@@ -343,18 +335,17 @@ th,
 td {
   padding: 12px 10px;
   border-bottom: 1px solid #edf0f5;
-  font-size: 13px;
   vertical-align: middle;
 }
 th {
   color: #66758a;
-  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   white-space: nowrap;
 }
 td {
   color: #344054;
+  min-width: 9rem;
 }
 .sort-button {
   border: 0;
@@ -362,7 +353,6 @@ td {
   color: inherit;
   font-weight: 800;
   text-transform: uppercase;
-  font-size: 11px;
   padding: 0;
 }
 .row-actions {
@@ -370,12 +360,32 @@ td {
   gap: 6px;
   flex-wrap: wrap;
 }
+.payment-cell {
+  min-width: 150px;
+}
+.payment-cell input {
+  box-sizing: border-box;
+  width: 112px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 7px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  margin: 0 5px 5px 0;
+  color: #182230;
+  background: #fff;
+}
+.payment-entry small {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.5;
+}
 .small-button {
   padding: 6px 9px;
   border: 1px solid var(--line);
   background: #fff;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--navy);
 }
 .small-button.danger {
@@ -384,14 +394,13 @@ td {
 .empty-state {
   padding: 20px;
   text-align: center;
-  color: var(--muted);
-  font-size: 14px;
 }
 .feedback {
-  padding: 12px 15px;
+  padding: 8px 15px;
   border-radius: 8px;
-  margin-bottom: 18px;
-  font-size: 14px;
+  font-size: 15px;
+  margin: 8px 0;
+  max-width: 500px;
 }
 .feedback.success {
   background: #e7f6ed;
@@ -408,6 +417,21 @@ td {
   color: #194c91;
   border: 1px solid #c6d9fb;
 }
+#overduePreview {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.overdue-preview-item {
+  border-bottom: 1px solid var(--line);
+  padding: 0.3rem 0 0.2rem;
+  margin: 0.2rem 0;
+  font-weight: 0.3em;
+}
+.overdue-preview-item p,
+.overdue-preview-item strong,
+.overdue-preview-item span {
+  margin: 0.2rem 0;
+}
 .overdue-row {
   background: #e6270a71;
 }
@@ -421,7 +445,6 @@ td {
 footer {
   padding: 18px 3px;
   color: #8792a3;
-  font-size: 12px;
 }
 .dialog-heading {
   display: flex;
@@ -456,18 +479,30 @@ dialog::backdrop {
   border-radius: 9px;
   padding: 14px;
   margin: 16px 0;
-  font-size: 14px;
   line-height: 1.8;
 }
 .settlement-preview strong {
   color: var(--navy);
+}
+
+.settlement-table {
+  min-width: 0;
+}
+.settlement-table th,
+.settlement-table td {
+  padding: 0.25rem 0.75rem;
+  text-align: left;
+}
+
+.settlement-result {
+  font-weight: bold;
+  border-top: 2px solid var(--muted);
 }
 .report-line {
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
 }
 
 /* Dark Theme  */
@@ -478,10 +513,17 @@ dialog::backdrop {
   color: #e5e7eb;
   --muted: #aab6c6;
 }
+.theme-dark img {
+  filter: brightness(0) invert(1);
+}
+.theme-dark .nav-link:hover img {
+  filter: brightness(0);
+}
 .theme-dark .topbar,
 .theme-dark .sidebar,
 .theme-dark .stat-card,
-.theme-dark .panel {
+.theme-dark .panel,
+.theme-dark .settlement-preview {
   background: #1f2937;
   border-color: #374151;
 }
@@ -489,7 +531,8 @@ dialog::backdrop {
 .theme-dark .page-heading h2,
 .theme-dark .panel h3,
 .theme-dark .stat-card strong,
-.theme-dark .sidebar i {
+.theme-dark .sidebar i,
+.theme-dark .settlement-preview td {
   color: #f3f4f6;
 }
 .theme-dark .nav-link {
@@ -503,8 +546,10 @@ dialog::backdrop {
 .theme-dark .nav-link:hover i {
   color: var(--blue);
 }
-.theme-dark .settlement-preview {
-  background: #263244;
+.theme-dark #returnDialog,
+.theme-dark h2 {
+  background-color: var(--bg);
+  color: aliceblue;
 }
 .theme-dark td,
 .theme-dark .field label {

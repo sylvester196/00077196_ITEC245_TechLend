@@ -326,7 +326,10 @@ function payLoanSettlement(reference, paymentAmount) {
   const saved = refresh();
 
   if (saved) {
-    showFeedback(`Payment received: ${money(result.amountPaid)}. Remaining settlement: ${money(result.remaining)}.`);
+    const message = result.remaining > 0
+      ? `Payment received: ${money(result.amountPaid)}. Remaining settlement: ${money(result.remaining)}.`
+      : `Payment received: ${money(result.amountPaid)}. Settlement fully paid.`;
+    showFeedback(message);
   }
 }
 
@@ -455,7 +458,8 @@ function initialise() {
       ["equipmentCategoryFilter", "change", renderEquipment],
       ["equipmentStatusFilter", "change", renderEquipment],
       ["borrowerSearch", "input", renderBorrowers],
-      ["loanStatusFilter", "change", renderLoans]
+      ["loanStatusFilter", "change", renderLoans],
+      ["loanBalanceSort", "change", renderLoans]
     ];
 
     filterSettings.forEach(([id, eventName, renderFunction]) => {
