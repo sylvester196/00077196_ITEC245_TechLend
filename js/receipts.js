@@ -1,6 +1,5 @@
-"use strict";
-
 /* Clipboard receipt generation for completed loans. */
+// Builds a receipt from a returned Loan and its related records, then copies it with Clipboard API.
 async function copyLoanReceipt(reference) {
 
     // Find the completed loan
@@ -68,6 +67,8 @@ Damage Charge: ${money(loan.damageCharge)}
 Deposit Held: ${money(loan.depositHeld)}
 
 SETTLEMENT
+Assessed charges: ${money(loan.charges)}
+Amount paid: ${money(loan.amountPaid)}
 ${settlementText}
 
 ==============================

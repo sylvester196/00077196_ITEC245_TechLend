@@ -26,17 +26,17 @@ const SAMPLE_EQUIPMENT = [
     condition: "Good",
     status: "Available",
     completedLoans: 0
-  };
+  }; //returns named object properties
 });
 
 // An array of objects for Borrowers
 const SAMPLE_BORROWERS = [
-  { id: "00088888", name: "Alicia James", type: "Student", email: "alicia.james@example.edu", mobile: "868-555-1001", unpaidBalance: 0 },
-  { id: "00088889", name: "Marcus Pierre", type: "Student", email: "marcus.pierre@example.edu", mobile: "868-555-1002", unpaidBalance: 0 },
-  { id: "00088890", name: "Nia Roberts", type: "Student", email: "nia.roberts@example.edu", mobile: "868-555-1003", unpaidBalance: 0 },
-  { id: "STF-0412", name: "Dwayne Charles", type: "Staff", email: "dwayne.charles@example.edu", mobile: "868-555-2001", unpaidBalance: 0 },
-  { id: "STF-0413", name: "Renee Lewis", type: "Staff", email: "renee.lewis@example.edu", mobile: "868-555-2002", unpaidBalance: 0 },
-  { id: "STF-0414", name: "Peter Singh", type: "Staff", email: "peter.singh@example.edu", mobile: "868-555-2003", unpaidBalance: 0 }
+  { id: "00088123", name: "Alicia James", type: "Student", email: "alicia.james@my.costaatt.edu.tt", mobile: "868-123-1001", unpaidBalance: 0 },
+  { id: "00088456", name: "Marcus Pierre", type: "Student", email: "marcus.pierre@my.costaatt.edu.tt", mobile: "868-123-1002", unpaidBalance: 0 },
+  { id: "00077123", name: "Nia Roberts", type: "Student", email: "nia.roberts@my.costaatt.edu.tt", mobile: "868-123-1003", unpaidBalance: 0 },
+  { id: "STF-0412", name: "Dwayne Charles", type: "Staff", email: "dwayne.charles@my.costaatt.edu.tt", mobile: "868-123-2001", unpaidBalance: 0 },
+  { id: "STF-0413", name: "Renee Lewis", type: "Staff", email: "renee.lewis@my.costaatt.edu.tt", mobile: "868-123-2002", unpaidBalance: 0 },
+  { id: "STF-0414", name: "Peter Singh", type: "Staff", email: "peter.singh@my.costaatt.edu.tt", mobile: "868-123-2003", unpaidBalance: 0 }
 ];
 
 // Gets info from localStorage
@@ -45,18 +45,18 @@ function safeRead(key, fallback) {
     // retrieves stored value
     const raw = localStorage.getItem(key);
 
-    // Is null check; use fallback if the key does not exist
+    // Is null check; use fallback if the key does not exist in local storage
     if (raw === null) return { value: fallback, exists: false };
 
-    const parsed = JSON.parse(raw); // conversion of JSON to js object
+    const parsed = JSON.parse(raw); // conversion of JSON to js object if the key exists
 
-    // Checks if -parsed- is an array; needs to be
+    // Checks if -parsed- is an array; must be an array
     if (!Array.isArray(parsed)) { throw new Error("Stored data is not a list."); }
 
     return { value: parsed, exists: true };
 
   } catch (error) {
-    // Invalid/damagae data error handling
+    // Invalid/damaged data error handling for storage key
     console.error(`TechLend could not read ${key}:`, error);
 
     return { value: fallback, exists: false, damaged: true };
@@ -83,19 +83,20 @@ function saveAll() {
   }
 }
 
-// Retrieve/load data from local storage on start
+// Retrieve/load data from local storage on start to populate the fields
 function loadData() {
   const equipment = safeRead(STORAGE_KEYS.equipment, []);
   const borrowers = safeRead(STORAGE_KEYS.borrowers, []);
   const loans = safeRead(STORAGE_KEYS.loans, []); // the fall back is an empty array
 
-  // Checks all sets for empty storage
+  // Checks to ensure all storage items are empty
   const records = [equipment, borrowers, loans];
   const nothingStored = records.every(record => !record.exists && !record.damaged);
 
   // sample records are only loaded on an empty first launch
   if (nothingStored) {
-    state.equipment = SAMPLE_EQUIPMENT.map(hydrateEquipment);
+    // Loads sample data for equipment and borrowers (loans is empty)
+    state.equipment = SAMPLE_EQUIPMENT.map(hydrateEquipment); // hydrate to ensure all methods remain intact
     state.borrowers = SAMPLE_BORROWERS.map(item => new Borrower(item));
     state.loans = [];
     saveAll();
@@ -103,7 +104,7 @@ function loadData() {
   }
 
   // Preserve valid stored arrays; missing/damaged keys are replaced with empty arrays
-  state.equipment = equipment.value.map(hydrateEquipment);
+  state.equipment = equipment.value.map(hydrateEquipment); //restores correct class after load
   state.borrowers = borrowers.value.map(item => new Borrower(item));
   state.loans = loans.value.map(item => new Loan(item));
 
@@ -112,7 +113,7 @@ function loadData() {
   }
 }
 
-// Used to saved current session preferences, with error handling
+// Used to saved current session preferences/data, with error handling
 function setSessionPreference(key, value) {
   try { sessionStorage.setItem(key, value); } catch (error) { showFeedback("Session preference could not be saved.", "error"); }
 }

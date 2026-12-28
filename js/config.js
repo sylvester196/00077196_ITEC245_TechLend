@@ -1,4 +1,10 @@
-/* Note: last digit of ID is 6 */
+/* Shakeem Sylvester - last digit of ID is 6
+  P1 = 5
+  P2 = $20 TTD
+  P3 = 6
+  P4 = $30 TTD
+ */
+// Object.freeze() prevents modification after creation
 const CONFIG = Object.freeze({
   studentMaxLoanDays: 5,       // P1
   lateFeePerDay: 20,           // P2 (TTD)

@@ -6,6 +6,7 @@ const PATTERNS = {
   staffId: /^STF-[0-9]{4}$/,
   mobile: /^868-[0-9]{3}-[0-9]{4}$/,
   assetTag: { Laptop: /^LAP-[0-9]{4}$/, Camera: /^CAM-[0-9]{4}$/, Projector: /^PRJ-[0-9]{4}$/ }
+  // **-BR1-**
 };
 
 // Clear previous validation error messages
@@ -59,7 +60,7 @@ function validateBorrowerForm() {
     !state.borrowers.some(b => b.id === id.value.trim());
 
   const validName = name.value.trim() !== "";
-  // checkValidity() checks the email input
+  // checkValidity() checks the email input us valid
   const validEmail = email.value.trim() !== "" && email.checkValidity();
   // mobile number format check
   const validMobile = PATTERNS.mobile.test(mobile.value.trim());

@@ -1,15 +1,11 @@
 /* DOM rendering, navigation and delegated actions */
-// $ used to improve readability and shorten code; sql concept
-const $ = selector => document.querySelector(selector);
-// TTD formating (2 dp)
-const money = value => `TT$${Number(value || 0).toFixed(2)}`;
-// Initial validation for values (convert to string if not empty)
-const safeText = value => String(value ?? "");
+const $ = selector => document.querySelector(selector); // $ used to improve readability and shorten code; sql concept
+const money = value => `TT$${Number(value || 0).toFixed(2)}`; // TTD formating (2 dp)
+const safeText = value => String(value ?? ""); // Initial validation for values (convert to string if not empty)
 
 // Displays feedback message to officer
 function showFeedback(message, type = "success") {
   const box = $("#feedback");
-
   box.textContent = message;
   box.className = `feedback ${type}`;
   box.hidden = false;
@@ -32,7 +28,7 @@ function showSection(section) {
   setSessionPreference("techlendSection", section);
 }
 
-// Create status pill
+// Create status pill; Creates a text-labelled status badge; colour supplements
 function statusPill(status) {
   let cls = "";
 
@@ -45,7 +41,6 @@ function statusPill(status) {
   }
 
   const pill = document.createElement("span");
-
   pill.className = `pill ${cls}`;
   pill.textContent = status;
 
@@ -80,7 +75,7 @@ function actionButton(label, action, id, danger = false) {
   return button;
 }
 
-// Reusable dashboard list renderer. The caller supplies a callback for each item.
+// Higher-order renderer: invokes the caller-supplied callback once per item or shows an empty state.
 function renderDashboardList(container, items, renderItem, emptyMessage) {
   container.replaceChildren();
   if (items.length === 0) {
@@ -98,6 +93,7 @@ const compareLoansByDueDate = function (firstLoan, secondLoan) {
 };
 
 // Rendering the equipment table
+// Filters and sorts the equipment array, then builds the Equipment table rows and actions.
 function renderEquipment() {
   const body = $("#equipmentTable"); body.replaceChildren();
 
@@ -109,7 +105,6 @@ function renderEquipment() {
   // Filtering the equipment
   const filtered = state.equipment.filter(item => {
     const matchesSearch = `${item.assetTag} ${item.name}`.toLowerCase().includes(search);
-
     const matchesCategory = !category || item.category === category;
     const matchesStatus = !status || item.status === status;
 
@@ -124,17 +119,15 @@ function renderEquipment() {
 
   // Display all equipment by row
   filtered.forEach(item => {
+    // Retrieve row then add data cells for each iteration/equipment
     const row = document.createElement("tr");
-
-    addCell(row, item.assetTag); addCell(row, item.name);
-    addCell(row, item.category); addCell(row, money(item.replacementValue));
-    addCell(row, statusPill(item.status)); addCell(row, item.completedLoans);
+    addCell(row, item.assetTag); addCell(row, item.name); addCell(row, item.category);
+    addCell(row, money(item.replacementValue)); addCell(row, statusPill(item.status)); addCell(row, item.completedLoans);
 
     const actions = document.createElement("div");
     actions.className = "row-actions";
 
     const needsService = ["Under Maintenance", "Service Due"].includes(item.status);
-
     if (needsService) {
       actions.append(actionButton("Mark serviced", "service", item.assetTag));
     }
@@ -143,14 +136,13 @@ function renderEquipment() {
       actions.append(actionButton("Retire", "retire", item.assetTag, true));
     }
 
-    addCell(row, actions);
-    body.append(row);
+    addCell(row, actions); body.append(row);
   });
 
   $("#equipmentEmpty").hidden = filtered.length > 0;
 }
 
-// Rendering the borrowers table
+// Rendering the borrowers table; Searches borrower records and renders contact/balance details with edit/delete actions.
 function renderBorrowers() {
   const body = $("#borrowerTable"); body.replaceChildren();
 
@@ -179,9 +171,7 @@ function renderBorrowers() {
         ["Active", "Overdue"].includes(loan.status);
     });
 
-    if (!hasActiveLoan) {
-      actions.append(actionButton("Delete", "delete-borrower", borrower.id, true));
-    }
+    if (!hasActiveLoan) { actions.append(actionButton("Delete", "delete-borrower", borrower.id, true)); }
 
     addCell(row, actions);
     body.append(row);
@@ -190,7 +180,7 @@ function renderBorrowers() {
   $("#borrowerEmpty").hidden = list.length > 0;
 }
 
-// Populate the loan dropdowns
+// Populate the loan dropdowns; rebuilds borrower and Available-equipment dropdowns and preserves valid selections
 function renderLoanOptions() {
   const borrowerSelect = $("#loanBorrower"), assetSelect = $("#loanAsset");
   const oldBorrower = borrowerSelect.value, oldAsset = assetSelect.value;
@@ -221,9 +211,7 @@ function renderLoanOptions() {
 // Rendering the loans table
 function renderLoans() {
   const body = $("#loanTable"); body.replaceChildren();
-
   const filter = $("#loanStatusFilter").value;
-
   const list = state.loans.filter(loan => {
     if (!filter) return true;
 
@@ -242,11 +230,9 @@ function renderLoans() {
     const item = state.equipment.find(e => e.assetTag === loan.assetTag);
 
     const overdue = loan.status !== "Returned" && loan.daysOverdue() > 0;
-
     if (overdue) { loan.status = "Overdue"; }
 
     const row = document.createElement("tr");
-
     if (overdue) { row.classList.add("overdue-row"); }
 
     addCell(row, loan.reference); addCell(row, borrower?.name || "Unknown borrower");
@@ -258,14 +244,34 @@ function renderLoans() {
 
     if (["Active", "Overdue"].includes(loan.status)) {
       actions.append(actionButton("Return", "return-loan", loan.reference));
-    } else {
-      // F9
+    } else { // F9
       actions.append(actionButton("Copy Receipt", "copy-receipt", loan.reference));
     }
     addCell(row, loan.status === "Returned" ? money(loan.settlement) : "—");
-    addCell(row, actions);
-    body.append(row);
+    addCell(row, actions); body.append(row);
+
+    const paymentCell = document.createElement("td");
+    if (loan.status === "Returned" && loan.settlement > 0) {
+      const paymentInput = document.createElement("input");
+      paymentInput.type = "number";
+      paymentInput.min = "0.01"; paymentInput.max = loan.settlement.toFixed(2);
+      paymentInput.step = "0.01"; // each value entered increments by .1
+      paymentInput.inputMode = "decimal";
+      paymentInput.placeholder = "Amount (TT$)";
+      paymentInput.setAttribute("aria-label", `Payment for ${loan.reference}`);
+      paymentInput.dataset.paymentInput = "true";
+
+      const payButton = actionButton("Pay", "pay-settlement", loan.reference);
+      paymentCell.append(paymentInput, payButton);
+      paymentCell.classList.add("payment-cell");
+    } else if (loan.status === "Returned") {
+      paymentCell.textContent = loan.settlement < 0 ? "Refund" : "Paid";
+    } else {
+      paymentCell.textContent = "—";
+    }
+    row.append(paymentCell); body.append(row);
   });
+
   $("#loanEmpty").hidden = list.length > 0;
 }
 
@@ -273,15 +279,13 @@ function calculateDashboardTotals() {
   const active = state.loans.filter(loan => {
     return ["Active", "Overdue"].includes(loan.status);
   });
-
   const overdue = active.filter(loan => loan.daysOverdue() > 0);
-
   const unpaid = state.borrowers.reduce((sum, borrower) => {
     return sum + borrower.unpaidBalance;
   }, 0);
 
   const collected = state.loans.reduce((sum, loan) => {
-    return loan.status === "Returned" ? sum + loan.charges : sum;
+    return sum + loan.amountPaid;
   }, 0);
 
   return {
@@ -291,7 +295,7 @@ function calculateDashboardTotals() {
     overdue: overdue.length
   };
 }
-// Rendering the dashboard
+// Rendering the dashboard; dashboard statistic cards, equipment-by-status counts and overdue-loan previews.
 function renderDashboard() {
   const totals = calculateDashboardTotals();
 
@@ -322,7 +326,7 @@ function renderDashboard() {
     const amount = document.createElement("strong");
     const description = document.createElement("small");
 
-    card.className = "stat-card";
+    card.className = "stat-card muted";
     title.textContent = label;
     amount.textContent = value;
     description.textContent = note;
@@ -403,7 +407,6 @@ function renderDashboard() {
   );
 }
 
-
 function renderReports() {
   const totals = calculateDashboardTotals();
 
@@ -412,7 +415,7 @@ function renderReports() {
   });
 
   const feesCollected = returned.reduce((sum, loan) => {
-    return sum + loan.charges;
+    return sum + loan.amountPaid;
   }, 0);
 
   const completedLoans = state.equipment.reduce((sum, item) => {
@@ -435,7 +438,7 @@ function renderReports() {
     const title = document.createElement("span");
     const amount = document.createElement("strong");
 
-    card.className = "stat-card";
+    card.className = "stat-card muted";
     title.textContent = label;
     amount.textContent = value;
 
@@ -510,19 +513,70 @@ function previewReturn(loan) {
   const usage = loan.calculateUsageFee(equipment, borrower, today);
   const late = loan.calculateLateFee(equipment, today);
 
-  const damage = condition === "Damaged"
-    ? equipment.replacementValue * CONFIG.damageChargeRate
-    : 0;
+  const damage = condition === "Damaged" ? equipment.replacementValue * CONFIG.damageChargeRate : 0;
 
-  const settlement = usage + late + damage - loan.depositHeld;
+  const settlement = Math.round((usage + late + damage - loan.depositHeld) * 100) / 100;
+  const amountDue = Math.max(0, settlement);
+  const paymentField = $("#returnPaymentField");
+  const paymentInput = $("#returnPayment");
+  const hasAmountDue = settlement > 0;
+
+  paymentField.hidden = !hasAmountDue;
+  if (hasAmountDue) {
+    paymentInput.max = amountDue.toFixed(2);
+    const proposedPayment = Number(paymentInput.value || 0);
+    if (proposedPayment > amountDue) paymentInput.value = amountDue.toFixed(2);
+  } else {
+    paymentInput.value = "";
+  }
+
+  const payment = hasAmountDue
+    ? Math.min(amountDue, Math.max(0, Number(paymentInput.value) || 0))
+    : 0;
+  const remaining = Math.round((settlement - payment) * 100) / 100;
 
   const resultType = settlement < 0 ? "Refund" : "Amount due";
   const amount = money(Math.abs(settlement));
 
-  $("#settlementPreview").textContent =
-    `Usage fee: ${money(usage)} · ` +
-    `Late fee: ${money(late)} · ` +
-    `Damage: ${money(damage)} · ` +
-    `Deposit held: ${money(loan.depositHeld)} · ` +
-    `${resultType}: ${amount}`;
+  // $("#settlementPreview").textContent =
+  //   `Usage fee: ${money(usage)} · ` +
+  //   `Late fee: ${money(late)} · ` +
+  //   `Damage: ${money(damage)} · ` +
+  //   `Deposit held: ${money(loan.depositHeld)} · ` +
+  //   `${resultType}: ${amount}`;
+  const preview = $("#settlementPreview");
+  preview.textContent = ""; // clear previous preview
+
+  const rows = [
+    ["Usage fee", money(usage)], ["Late fee", money(late)],
+    ["Damage", money(damage)],
+    ["Deposit held", money(loan.depositHeld)],
+    [resultType, amount]
+  ];
+  if (hasAmountDue) {
+    rows.push(["Payment", money(payment)], ["Remaining", money(remaining)]);
+  }
+
+  const table = document.createElement("table");
+  table.classList.add("settlement-table");
+
+  const tbody = document.createElement("tbody");
+
+  rows.forEach(([label, value], index) => {
+    const row = document.createElement("tr");
+
+    // Make the final result row stand out
+    if (index === rows.length - 1) {
+      row.classList.add("settlement-result");
+    }
+
+    const labelCell = document.createElement("th");
+    labelCell.scope = "row"; labelCell.textContent = label;
+
+    const valueCell = document.createElement("td"); valueCell.textContent = value;
+
+    row.append(labelCell, valueCell); tbody.appendChild(row);
+  });
+
+  table.appendChild(tbody); preview.appendChild(table);
 }

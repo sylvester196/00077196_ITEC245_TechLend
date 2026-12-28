@@ -5,7 +5,7 @@ const createLoanReference = (() => {
   // this is private and remembered by the closure **--**
 
   return () => {
-    // Used to find the highest existing number
+    // Used to find the highest existing number; a null counter means first load
     if (counter === null) {
       let highestNumber = 0;
 
@@ -30,6 +30,7 @@ const createLoanReference = (() => {
 })();
 
 // Equipment Class *-3.1.1-*
+// Parent class for shared equipment data, private status/count state and common behaviour.
 class Equipment {
   // Encapsulation; private properties
   #status;
@@ -42,6 +43,7 @@ class Equipment {
     this.category = category;
     this.replacementValue = Number(replacementValue);
     this.condition = condition;
+    // Private properties
     this.#status = status;
     this.#completedLoans = Number(completedLoans);
   }
@@ -52,7 +54,7 @@ class Equipment {
 
   // Checks if it is a valid status before setting it *-3.5.2-*
   setStatus(nextStatus) {
-    // initialize all valid -status- values
+    // initialize all valid -status- values to test
     const allowed = ["Available", "On Loan", "Under Maintenance", "Service Due", "Retired"];
 
     const validStatus = allowed.includes(nextStatus);
@@ -85,6 +87,7 @@ class Equipment {
   }
 
   // Check equipment availability **-BR6-**
+  // Sets available for all borrowers **-BR2-**
   canBeBorrowedBy(borrower) { return this.#status === "Available"; }
 
   // Initialized (default); these depend on the equipment category
@@ -103,7 +106,13 @@ class Laptop extends Equipment {
   constructor(data) { super({ ...data, category: "Laptop" }); }
 
   // Both students and staff can borrow laptops, no method override needed **-BR7-** 
-  // Laptop usage is free for all; inherits canBeBorrowedBy( return 0) from Equipment
+  // Laptop usage is free for students and staff; overrides to authenticate borrower.type from Equipment
+  canBeBorrowedBy(borrower) {
+    const available = super.canBeBorrowedBy(borrower);
+    const validBorrower = borrower.type === "Student" || borrower.type === "Staff";
+
+    return available && validBorrower;
+  }
 }
 
 // Camera Class - Equipment
@@ -125,11 +134,12 @@ class Projector extends Equipment {
   // This constructor leaves all other properties the same (...data) but changes the category to -Projector-
   constructor(data) { super({ ...data, category: "Projector" }); }
 
-  // Only staff can borrow projectors **-BR7-**
-  // Method overrides original canBeBorrowed()
+  // 
+  // Method overrides original canBeBorrowed() to alow only staff **-BR2-**
   canBeBorrowedBy(borrower) {
     const available = super.canBeBorrowedBy(borrower);
     const isStaff = borrower.type === "Staff";
+    // Only staff can borrow projectors **-BR2-**
     return available && isStaff;
   }
 
@@ -142,7 +152,7 @@ class Projector extends Equipment {
   depositAmount() { return this.replacementValue * CONFIG.depositRate; }
 }
 
-// Identify and assign the correct equipment class
+// Identify and assign the correct equipment class based on the category selected
 const equipmentClassFor = category => {
   switch (category) {
     case "Laptop": return Laptop;
@@ -166,7 +176,7 @@ class Borrower {
     this.mobile = mobile; this.unpaidBalance = Number(unpaidBalance);
   }
 
-  // Assigns the loan limit for students (2) and staff (4) **-BR4**-
+  // Assigns the loan limit for students (2) and staff (4) **-BR4-**
   get activeLoanLimit() { return this.type === "Student" ? 2 : 4; }
 
   // JSon storage of borrower properties
@@ -187,6 +197,7 @@ class Loan {
     this.charges = Number(data.charges || 0);
     this.status = data.status || "Active";
     this.settlement = Number(data.settlement || 0);
+    this.amountPaid = Number(data.amountPaid || 0);
     this.usageFee = Number(data.usageFee || 0);
     this.lateFee = Number(data.lateFee || 0);
     this.damageCharge = Number(data.damageCharge || 0);
@@ -195,7 +206,7 @@ class Loan {
 
   // asOf stores/retrieves the current date
   // Calculates the days after the due date (current - due)
-  daysOverdue(asOf = new Date()) { //default in case no date is provided
+  daysOverdue(asOf = new Date()) { //default comparison date is today
     // T00:00:00 indicates the time of midnight
     const due = new Date(`${this.dueDate}T00:00:00`);
     const end = new Date(asOf);
@@ -207,10 +218,11 @@ class Loan {
     return Math.max(0, days);
   }
 
-  // Calculate the late fees (leeFeePerDay * daysLate)
+  // Calculate the late fees (leeFeePerDay * days-late) **-BR9-**
   calculateLateFee(equipment, asOf = new Date()) {
     const days = this.daysOverdue(asOf);
     const totalFee = days * CONFIG.lateFeePerDay;
+    // implements the late fee cap after its calculation above
     const maximumFee = equipment.replacementValue * CONFIG.lateFeeCapRate;
 
     return Math.min(totalFee, maximumFee);
@@ -219,8 +231,8 @@ class Loan {
   // Usage fee calculation
   calculateUsageFee(equipment, borrower, returnDate = new Date()) {
     const start = new Date(`${this.loanDate}T00:00:00`);
-    const end = new Date(returnDate); end.setHours(0, 0, 0, 0);
-    const difference = end - start;
+    const end = new Date(returnDate); end.setHours(0, 0, 0, 0); const difference = end - start;
+    // Since the day day counts as 1 day, default is 1
     const days = Math.max(1, Math.ceil(difference / 86400000));
     const dailyFee = equipment.usageFeePerDay(borrower);
 
@@ -228,43 +240,76 @@ class Loan {
   }
 
   // process loan return
-  settleReturn(equipment, borrower, condition, returnDate = new Date()) {
+  // Processes the financial side of a return, including an optional payment collected at the desk.
+  // Stores the remaining settlement and adds only that unpaid amount to the borrower balance.
+  settleReturn(equipment, borrower, condition, returnDate = new Date(), paymentAmount = 0) {
     const usage = this.calculateUsageFee(equipment, borrower, returnDate);
     const late = this.calculateLateFee(equipment, returnDate);
 
     let damage = 0;
+    if (condition === "Damaged") { damage = equipment.replacementValue * CONFIG.damageChargeRate; }
 
-    if (condition === "Damaged") {
-      damage = equipment.replacementValue * CONFIG.damageChargeRate;
+    // Calculate total money owed upon equipment return, then subract by the deposit
+    const totalCharges = usage + late + damage;
+    const grossSettlement = Math.round((totalCharges - this.depositHeld) * 100) / 100;
+    const rawPayment = Number(paymentAmount);
+    const amountDue = Math.max(0, grossSettlement);
+
+    if (!Number.isFinite(rawPayment) || rawPayment < 0) {
+      throw new Error("Payment must be a valid non-negative amount.");
+    }
+    const amountPaid = Math.round(rawPayment * 100) / 100;
+    if (amountPaid > amountDue) {
+      throw new Error(`Payment cannot exceed TT$${amountDue.toFixed(2)}.`);
     }
 
-    const totalCharges = usage + late + damage;
-    const settlement = totalCharges - this.depositHeld;
+    const settlement = Math.round((grossSettlement - amountPaid) * 100) / 100;
 
-    // Update the loan details
+
+    // Update the loan details; settlement is the remaining balance after payment.
     this.returnDate = toISODate(returnDate);
     this.usageFee = usage;
     this.lateFee = late;
     this.damageCharge = damage;
     this.charges = totalCharges;
+    this.amountPaid = amountPaid;
     this.settlement = settlement;
     this.returnCondition = condition;
     this.status = "Returned";
 
-    // Update borrower balance
-    borrower.unpaidBalance = Math.max(
-      0,
-      borrower.unpaidBalance + settlement
-    );
+    // Only the unpaid remainder is added to the borrower's account balance.
+    borrower.unpaidBalance = Math.max(0, borrower.unpaidBalance + settlement);
 
     // Calculate refund or outstanding amount
     const refund = Math.max(0, -settlement);
     const amountOwed = Math.max(0, settlement);
 
     return {
-      usage, late, damage, deposit: this.depositHeld,
-      settlement, refund, amountOwed
+      usage, late, damage, deposit: this.depositHeld, grossSettlement, amountPaid, settlement, refund, amountOwed
     };
+  }
+
+  // Applies a later partial/full payment to this returned loan and the borrower's balance.
+  recordPayment(borrower, paymentAmount) {
+    const rawPayment = Number(paymentAmount);
+    const outstanding = Math.max(0, this.settlement);
+
+    if (this.status !== "Returned" || outstanding <= 0) {
+      throw new Error("This loan has no outstanding settlement to pay.");
+    }
+    if (!Number.isFinite(rawPayment) || rawPayment <= 0) {
+      throw new Error("Enter a valid payment greater than TT$0.00.");
+    }
+
+    const amount = Math.round(rawPayment * 100) / 100;
+    if (amount <= 0 || amount > outstanding) {
+      throw new Error(`Payment must not exceed TT$${outstanding.toFixed(2)}.`);
+    }
+    this.amountPaid = Math.round((this.amountPaid + amount) * 100) / 100;
+    this.settlement = Math.max(0, Math.round((outstanding - amount) * 100) / 100);
+    borrower.unpaidBalance = Math.max(0, Math.round((borrower.unpaidBalance - amount) * 100) / 100);
+
+    return { amountPaid: amount, remaining: this.settlement };
   }
 
   // Store every loan property in JSon as storage

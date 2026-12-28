@@ -41,7 +41,7 @@ function activeLoansFor(borrowerId) {
   });
 }
 
-// Checks if the borrower is blocked
+// Checks if the borrower is blocked **-BR5-**
 function isBorrowerBlocked(borrower) {
   const exceedsBalance = borrower.unpaidBalance > CONFIG.borrowerBalanceLimit;
 
@@ -51,7 +51,7 @@ function isBorrowerBlocked(borrower) {
   return exceedsBalance || hasOverdueLoan;
 }
 
-// Issues a new loan
+// Issues a new loan; validates **-BR2-BR6-**
 function issueLoan(event) {
   event.preventDefault();
 
@@ -141,8 +141,8 @@ function issueLoan(event) {
   }
 }
 
-function returnLoan(reference, condition) {
-  // Forces a return condition with an error message
+// Coordinates a return: delegates charges/payment to Loan, updates Equipment and persists the result.
+function returnLoan(reference, condition, paymentAmount = 0) {
   if (!["Good", "Fair", "Damaged"].includes(condition)) {
     throw new Error("Choose Good, Fair or Damaged as the return condition.");
   }
@@ -163,7 +163,7 @@ function returnLoan(reference, condition) {
   }
 
   // Calculate and complete return
-  const result = loan.settleReturn(item, borrower, condition, new Date());
+  const result = loan.settleReturn(item, borrower, condition, new Date(), paymentAmount);
 
   item.condition = condition;
   item.recordCompletedLoan();
@@ -183,10 +183,13 @@ function returnLoan(reference, condition) {
   const resultType = result.settlement < 0 ? "Refund" : "Amount due";
   const amount = money(Math.abs(result.settlement));
 
-  if (saved) { showFeedback(`Return completed. ${resultType}: ${amount}.`); }
+  if (saved) {
+    const paymentNote = result.amountPaid > 0 ? ` Payment received: ${money(result.amountPaid)}.` : "";
+    showFeedback(`Return completed. ${resultType}: ${amount}.${paymentNote}`);
+  }
 }
 
-// Borrower register
+// Borrower register; Handles valid borrower registration and appends a new Borrower instance.
 function onBorrowerSubmit(event) {
   event.preventDefault();
 
@@ -210,7 +213,7 @@ function onBorrowerSubmit(event) {
   if (saved) { showFeedback(`${borrower.name} registered successfully.`); }
 }
 
-// Equipment register
+// Equipment register; Handles equipment registration and creates the category-specific subclass instance.
 function onEquipmentSubmit(event) {
   event.preventDefault();
   if (!validateEquipmentForm()) return;
@@ -232,7 +235,7 @@ function onEquipmentSubmit(event) {
   if (saved) { showFeedback(`${item.assetTag} added to the equipment register.`); }
 }
 
-// Equipment actions
+// Equipment actions; Handles service/retire buttons through one listener on the Equipment table.
 function delegatedEquipmentAction(event) {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
@@ -256,7 +259,7 @@ function delegatedEquipmentAction(event) {
   } catch (error) { showFeedback(error.message, "error"); }
 }
 
-// Borrower actions
+// Borrower actions; Handles borrower edit/delete buttons; deletion is blocked while active loans exist.
 function delegatedBorrowerAction(event) {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
@@ -311,6 +314,23 @@ function delegatedBorrowerAction(event) {
   }
 }
 
+// Records a partial or full payment against a returned loan's outstanding settlement.
+function payLoanSettlement(reference, paymentAmount) {
+  const loan = state.loans.find(item => item.reference === reference);
+  const borrower = loan && state.borrowers.find(item => item.id === loan.borrowerId);
+
+  if (!loan || !borrower) {
+    throw new Error("The loan or linked borrower could not be found.");
+  }
+  const result = loan.recordPayment(borrower, paymentAmount);
+  const saved = refresh();
+
+  if (saved) {
+    showFeedback(`Payment received: ${money(result.amountPaid)}. Remaining settlement: ${money(result.remaining)}.`);
+  }
+}
+
+// Handles Return, Copy Receipt and settlement-payment actions through event delegation.
 function delegatedLoanAction(event) {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
@@ -318,6 +338,17 @@ function delegatedLoanAction(event) {
   // Receipt copying F9
   if (button.dataset.action === "copy-receipt") {
     copyLoanReceipt(button.dataset.id);
+    return;
+  }
+
+  // Collect a payment against an already-returned loan.
+  if (button.dataset.action === "pay-settlement") {
+    const paymentInput = button.parentElement.querySelector("input[data-payment-input]");
+    try {
+      payLoanSettlement(button.dataset.id, paymentInput?.value);
+    } catch (error) {
+      showFeedback(error.message, "error");
+    }
     return;
   }
 
@@ -330,11 +361,12 @@ function delegatedLoanAction(event) {
   $("#returnLoanRef").value = loan.reference;
   $("#returnLoanInfo").textContent = `${loan.reference} · ${loan.assetTag} · Due ${loan.dueDate}`;
   $("#returnCondition").value = "Good";
+  $("#returnPayment").value = "";
   previewReturn(loan);
   $("#returnDialog").showModal();
 }
 
-// Restore the original sample records after the officer confirms the reset.
+// Replaces all records only after confirmation, clears temporary filters, then saves/renders.
 function resetSampleData() {
   const confirmed = confirm(
     "Replace all equipment, borrower and loan records with the original sample data?"
@@ -354,7 +386,7 @@ function resetSampleData() {
   }
 }
 
-// Initialise the application
+// Initialise the application - Startup sequence: load/hydrate data, restore preferences, wire events and render the interface.
 function initialise() {
   try {
     loadData();
@@ -446,7 +478,7 @@ function initialise() {
         validateBorrowerForm();
       }
     });
-    // Equipment sorting
+    // Equipment sorting; positive or negative direction (1 or -1)
     document.querySelectorAll(".sort-button").forEach(button => {
       button.addEventListener("click", () => {
         const key = button.dataset.sort;
@@ -456,7 +488,6 @@ function initialise() {
         } else {
           state.equipmentDirection = 1;
         }
-
         state.equipmentSort = key;
 
         renderEquipment();
@@ -476,7 +507,11 @@ function initialise() {
       themeController.toggle.bind(themeController)
     );
 
-    // Update return preview
+    // Update return preview when condition or proposed payment changes.
+    $("#returnPayment").addEventListener("input", () => {
+      const loan = state.loans.find(item => item.reference === $("#returnLoanRef").value);
+      if (loan) previewReturn(loan);
+    });
     $("#returnCondition").addEventListener("change", () => {
       const reference = $("#returnLoanRef").value;
       const loan = state.loans.find(l => l.reference === reference);
@@ -498,7 +533,8 @@ function initialise() {
       try {
         returnLoan(
           $("#returnLoanRef").value,
-          $("#returnCondition").value
+          $("#returnCondition").value,
+          $("#returnPayment").value || 0
         );
 
         $("#returnDialog").close();
@@ -543,9 +579,6 @@ function initialise() {
       renderLoans();
       renderDashboard();
     }, 60000);
-
-
-
   } catch (error) {
     showFeedback(
       "TechLend could not start safely. Try resetting the sample data or clearing damaged browser storage.",
