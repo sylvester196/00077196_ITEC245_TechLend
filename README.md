@@ -67,7 +67,7 @@ See [`SETTLEMENT_AND_PAYMENTS.md`](docs/SETTLEMENT_AND_PAYMENTS.md) for the deta
 ├── assets/images/             # Local navigation icons; no Font Awesome CDN
 └── docs/
     ├── DEFECT_LOG.md
-    ├──   TECHNICAL_REPORT.md
+    ├── TECHNICAL_REPORT.md
     ├── TECHNICAL_REPORT.docx
     ├── SETTLEMENT_AND_PAYMENTS.md
 ```
