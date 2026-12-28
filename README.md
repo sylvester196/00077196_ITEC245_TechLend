@@ -67,13 +67,9 @@ See [`SETTLEMENT_AND_PAYMENTS.md`](docs/SETTLEMENT_AND_PAYMENTS.md) for the deta
 ├── assets/images/             # Local navigation icons; no Font Awesome CDN
 └── docs/
     ├── DEFECT_LOG.md
-    ├── PRESENTATION_OUTLINE.md
-    ├── PRESENTATION_SLIDES.pdf
-    ├── REPORT_TEMPLATE.md
+    ├──   TECHNICAL_REPORT.md
     ├── TECHNICAL_REPORT.docx
-    ├── TECHNICAL_REPORT.pdf
     ├── SETTLEMENT_AND_PAYMENTS.md
-    └── TEST_PLAN.md
 ```
 
 Scripts load in dependency order: configuration → models → storage → validation → UI → receipts → application startup.
